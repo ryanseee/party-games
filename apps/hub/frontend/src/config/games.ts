@@ -22,6 +22,12 @@ export const WHO_WHO_URL =
 export const FLAPPY_FLAP_URL =
   import.meta.env.VITE_FLAPPY_FLAP_URL || "http://localhost:5301";
 
+export const KILLERS_URL =
+  import.meta.env.VITE_KILLERS_URL || "http://localhost:5102";
+
+export const IMPOSTER_URL =
+  import.meta.env.VITE_IMPOSTER_URL || "http://localhost:5103";
+
 export const GAME_CATALOG: GameInfo[] = [
   {
     id: "who-who",
@@ -50,10 +56,36 @@ export const GAME_CATALOG: GameInfo[] = [
     theme: GAME_THEMES["flappy-flap"],
   },
   {
+    id: "killers",
+    title: "KILLERS",
+    subtitle: "杀手 · SOCIAL DEDUCTION",
+    category: "03 // DEDUCTION",
+    minPlayers: 3,
+    maxPlayers: 12,
+    description:
+      "Bilingual in-person killers game. Join on your phone; the host phone narrates nights and paces phases.",
+    url: KILLERS_URL,
+    enabled: true,
+    theme: GAME_THEMES["killers"],
+  },
+  {
+    id: "imposter",
+    title: "IMPOSTER",
+    subtitle: "SECRET WORD DEDUCTION",
+    category: "04 // WORD BLUFF",
+    minPlayers: 3,
+    maxPlayers: 20,
+    description:
+      "Everyone gets the secret word except the hidden imposter. Tap to reveal privately, share one-word clues, and spot the faker.",
+    url: IMPOSTER_URL,
+    enabled: true,
+    theme: GAME_THEMES["bluff-box"],
+  },
+  {
     id: "chalk-rush",
     title: "CHALK RUSH",
     subtitle: "RAPID PIXEL PICTIONARY",
-    category: "03 // SPEED DRAW",
+    category: "04 // SPEED DRAW",
     minPlayers: 3,
     maxPlayers: 10,
     description:
@@ -66,7 +98,7 @@ export const GAME_CATALOG: GameInfo[] = [
     id: "bluff-box",
     title: "BLUFF BOX",
     subtitle: "OBSCURE TRIVIA FORGERY",
-    category: "04 // DECEPTION",
+    category: "05 // DECEPTION",
     minPlayers: 2,
     maxPlayers: 8,
     description:

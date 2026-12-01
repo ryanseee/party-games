@@ -6,18 +6,32 @@
     "apps/hub/frontend",
     "apps/games/who-who/frontend",
     "apps/games/who-who/backend",
-    "apps/games/flappy-flap/frontend"
+    "apps/games/flappy-flap/frontend",
+    "apps/games/killers/frontend",
+    "apps/games/killers/backend",
+    "apps/games/imposter/frontend",
+    "apps/games/imposter/backend"
   ],
   "scripts": {
-    "dev": "concurrently -n \"HUB,WHO-FE,WHO-BE,FLAPPY-FLAP\" -c \"cyan,green,yellow,magenta\" \"npm run dev -w apps/hub/frontend\" \"npm run dev -w apps/games/who-who/frontend\" \"npm run dev -w apps/games/who-who/backend\" \"npm run dev -w apps/games/flappy-flap/frontend\"",
+    "dev": "concurrently -n \"HUB,WHO-FE,WHO-BE,FLAPPY-FLAP,KILLERS-FE,KILLERS-BE,IMPOSTER-FE,IMPOSTER-BE\" -c \"cyan,green,yellow,magenta,red,white,blue,gray\" \"npm run dev -w apps/hub/frontend\" \"npm run dev -w apps/games/who-who/frontend\" \"npm run dev -w apps/games/who-who/backend\" \"npm run dev -w apps/games/flappy-flap/frontend\" \"npm run dev -w apps/games/killers/frontend\" \"npm run dev -w apps/games/killers/backend\" \"npm run dev -w apps/games/imposter/frontend\" \"npm run dev -w apps/games/imposter/backend\"",
     "dev:hub": "npm run dev -w apps/hub/frontend",
     "dev:who-who-frontend": "npm run dev -w apps/games/who-who/frontend",
     "dev:who-who-backend": "npm run dev -w apps/games/who-who/backend",
     "dev:flappy-flap": "npm run dev -w apps/games/flappy-flap/frontend",
-    "build": "npm run build:hub && npm run build:who-who && npm run build:flappy-flap",
+    "dev:killers": "concurrently -n \"KILLERS-FE,KILLERS-BE\" -c \"red,white\" \"npm run dev -w apps/games/killers/frontend\" \"npm run dev -w apps/games/killers/backend\"",
+    "dev:killers-frontend": "npm run dev -w apps/games/killers/frontend",
+    "dev:killers-backend": "npm run dev -w apps/games/killers/backend",
+    "dev:imposter": "concurrently -n \"IMPOSTER-FE,IMPOSTER-BE\" -c \"blue,gray\" \"npm run dev -w apps/games/imposter/frontend\" \"npm run dev -w apps/games/imposter/backend\"",
+    "dev:imposter-frontend": "npm run dev -w apps/games/imposter/frontend",
+    "dev:imposter-backend": "npm run dev -w apps/games/imposter/backend",
+    "build": "npm run build:hub && npm run build:who-who && npm run build:flappy-flap && npm run build:killers && npm run build:imposter",
     "build:hub": "npm run build -w apps/hub/frontend",
     "build:who-who": "npm run build -w apps/games/who-who/frontend && npm run build -w apps/games/who-who/backend",
-    "build:flappy-flap": "npm run build -w apps/games/flappy-flap/frontend"
+    "build:flappy-flap": "npm run build -w apps/games/flappy-flap/frontend",
+    "build:killers": "npm run build -w apps/games/killers/frontend && npm run build -w apps/games/killers/backend",
+    "build:imposter": "npm run build -w apps/games/imposter/frontend && npm run build -w apps/games/imposter/backend",
+    "test:killers": "npm run test -w apps/games/killers/backend",
+    "test:imposter": "npm run test -w apps/games/imposter/backend"
   },
   "devDependencies": {
     "concurrently": "^10.0.5"

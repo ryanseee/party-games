@@ -6,6 +6,8 @@ COPY apps/hub/frontend/package.json apps/hub/frontend/package.json
 COPY apps/games/who-who/frontend/package.json apps/games/who-who/frontend/package.json
 COPY apps/games/who-who/backend/package.json apps/games/who-who/backend/package.json
 COPY apps/games/flappy-flap/frontend/package.json apps/games/flappy-flap/frontend/package.json
+COPY apps/games/killers/frontend/package.json apps/games/killers/frontend/package.json
+COPY apps/games/killers/backend/package.json apps/games/killers/backend/package.json
 RUN npm ci
 
 COPY . ./

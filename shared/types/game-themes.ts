@@ -1,4 +1,9 @@
-export type GamePreviewKind = "flappy-flap" | "who-who" | "chalk-rush" | "bluff-box";
+export type GamePreviewKind =
+  | "flappy-flap"
+  | "who-who"
+  | "killers"
+  | "chalk-rush"
+  | "bluff-box";
 
 export interface GamePalette {
   canvas: string;
@@ -81,6 +86,31 @@ export const GAME_THEMES: Record<GamePreviewKind, GameTheme> = {
     },
     preview: "who-who",
   },
+  killers: {
+    palette: {
+      canvas: "#0A0A0C",
+      surface: "#F6F1F3",
+      ink: "#0A0A0C",
+      muted: "#52525B",
+      grid: "#E4D8DD",
+      primary: "#FB7185",
+      primaryHover: "#F43F5E",
+      secondary: "#3B82F6",
+      coral: "#E11D48",
+      gold: "#F4F4F6",
+      success: "#34D399",
+      danger: "#E11D48",
+      shadow: "#0A0A0C",
+    },
+    previewColors: {
+      sky: "#0A0A0C",
+      horizon: "#141418",
+      terrain: "#3B82F6",
+      obstacle: "#E11D48",
+      character: "#F4F4F6",
+    },
+    preview: "killers",
+  },
   "chalk-rush": {
     palette: {
       canvas: "#204b42",
@@ -135,3 +165,4 @@ export const GAME_THEMES: Record<GamePreviewKind, GameTheme> = {
 
 export const FLAPPY_FLAP_THEME = GAME_THEMES["flappy-flap"];
 export const WHO_WHO_THEME = GAME_THEMES["who-who"];
+export const KILLERS_THEME = GAME_THEMES["killers"];

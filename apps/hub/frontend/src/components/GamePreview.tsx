@@ -75,6 +75,43 @@ const GamePreview = ({ theme }: GamePreviewProps) => {
         </>
       )}
 
+      {theme.preview === "killers" && (
+        <>
+          <div
+            className="absolute right-2 top-1.5 h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: previewColors.character }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-2.5"
+            style={{ backgroundColor: previewColors.horizon }}
+          />
+          <div
+            className="absolute left-2 top-3 h-9 w-6 rotate-[-8deg] border-2"
+            style={{
+              backgroundColor: previewColors.horizon,
+              borderColor: previewColors.character,
+            }}
+          >
+            <div
+              className="mx-auto mt-2.5 h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: previewColors.obstacle }}
+            />
+          </div>
+          <div
+            className="absolute right-2.5 top-4 h-9 w-6 rotate-[7deg] border-2"
+            style={{
+              backgroundColor: previewColors.horizon,
+              borderColor: previewColors.character,
+            }}
+          >
+            <div
+              className="mx-auto mt-2.5 h-2.5 w-2.5"
+              style={{ backgroundColor: previewColors.terrain }}
+            />
+          </div>
+        </>
+      )}
+
       {theme.preview === "chalk-rush" && (
         <>
           <div
