@@ -30,6 +30,7 @@
     "build:flappy-flap": "npm run build -w apps/games/flappy-flap/frontend",
     "build:killers": "npm run build -w apps/games/killers/frontend && npm run build -w apps/games/killers/backend",
     "build:imposter": "npm run build -w apps/games/imposter/frontend && npm run build -w apps/games/imposter/backend",
+    "test:who-who": "npm run test -w apps/games/who-who/backend",
     "test:killers": "npm run test -w apps/games/killers/backend",
     "test:imposter": "npm run test -w apps/games/imposter/backend"
   },

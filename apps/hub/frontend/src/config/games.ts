@@ -85,7 +85,7 @@ export const GAME_CATALOG: GameInfo[] = [
     id: "chalk-rush",
     title: "CHALK RUSH",
     subtitle: "RAPID PIXEL PICTIONARY",
-    category: "04 // SPEED DRAW",
+    category: "05 // SPEED DRAW",
     minPlayers: 3,
     maxPlayers: 10,
     description:
@@ -98,7 +98,7 @@ export const GAME_CATALOG: GameInfo[] = [
     id: "bluff-box",
     title: "BLUFF BOX",
     subtitle: "OBSCURE TRIVIA FORGERY",
-    category: "05 // DECEPTION",
+    category: "06 // DECEPTION",
     minPlayers: 2,
     maxPlayers: 8,
     description:

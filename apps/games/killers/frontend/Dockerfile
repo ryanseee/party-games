@@ -8,12 +8,16 @@ COPY apps/games/who-who/backend/package.json apps/games/who-who/backend/package.
 COPY apps/games/flappy-flap/frontend/package.json apps/games/flappy-flap/frontend/package.json
 COPY apps/games/killers/frontend/package.json apps/games/killers/frontend/package.json
 COPY apps/games/killers/backend/package.json apps/games/killers/backend/package.json
+COPY apps/games/imposter/frontend/package.json apps/games/imposter/frontend/package.json
+COPY apps/games/imposter/backend/package.json apps/games/imposter/backend/package.json
 RUN npm ci
 
 COPY apps/games/killers/shared apps/games/killers/shared
+COPY shared/websocket shared/websocket
 COPY apps/games/killers/frontend apps/games/killers/frontend
 ARG VITE_WS_URL
 ENV VITE_WS_URL=$VITE_WS_URL
+RUN test -n "$VITE_WS_URL"
 RUN npm run build -w apps/games/killers/frontend
 
 FROM nginx:1.27-alpine

@@ -13,9 +13,11 @@ COPY apps/games/imposter/backend/package.json apps/games/imposter/backend/packag
 RUN npm ci
 
 COPY apps/games/imposter/shared apps/games/imposter/shared
+COPY shared/websocket shared/websocket
 COPY apps/games/imposter/frontend apps/games/imposter/frontend
 ARG VITE_WS_URL
 ENV VITE_WS_URL=$VITE_WS_URL
+RUN test -n "$VITE_WS_URL"
 RUN npm run build -w apps/games/imposter/frontend
 
 FROM nginx:1.27-alpine

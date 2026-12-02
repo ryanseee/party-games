@@ -41,6 +41,7 @@ const AdminDashboard: React.FC = () => {
   const [isRecovering, setIsRecovering] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [recoverError, setRecoverError] = useState("");
 
   // Confirmation modal state
@@ -51,16 +52,23 @@ const AdminDashboard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   // Handle new session creation
   const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionName.trim()) return;
     setIsCreating(true);
+    setCreateError("");
     try {
-      await createSession(sessionName.trim());
+      const result = await createSession(sessionName.trim());
+      if (!result.success) {
+        setCreateError(result.error || "Failed to create a session.");
+      }
     } catch (err) {
-      console.error("Error creating session:", err);
+      setCreateError(
+        err instanceof Error ? err.message : "Failed to create a session.",
+      );
     } finally {
       setIsCreating(false);
     }
@@ -81,8 +89,10 @@ const AdminDashboard: React.FC = () => {
       if (res && !res.success) {
         setRecoverError(res.error || "Failed to recover session code.");
       }
-    } catch (err: any) {
-      setRecoverError(err.message || "Failed to recover session.");
+    } catch (err) {
+      setRecoverError(
+        err instanceof Error ? err.message : "Failed to recover session.",
+      );
     } finally {
       setIsRecovering(false);
     }
@@ -126,40 +136,49 @@ const AdminDashboard: React.FC = () => {
       const img = new Image();
       const reader = new FileReader();
 
-      reader.onload = (e) => {
-        img.src = e.target?.result as string;
+      reader.onload = () => {
+        if (typeof reader.result !== "string") {
+          reject(new Error(`Could not read ${file.name}.`));
+          return;
+        }
+        img.src = reader.result;
       };
-      reader.onerror = (err) => reject(err);
+      reader.onerror = () =>
+        reject(reader.error ?? new Error(`Could not read ${file.name}.`));
+      img.onerror = () => reject(new Error(`Could not decode ${file.name}.`));
 
       img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 1000;
-        const MAX_HEIGHT = 1000;
-        let width = img.width;
-        let height = img.height;
+        try {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1000;
+          const MAX_HEIGHT = 1000;
+          let width = img.width;
+          let height = img.height;
 
-        if (width > height) {
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          }
-        } else {
-          if (height > MAX_HEIGHT) {
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height = Math.round((height * MAX_WIDTH) / width);
+              width = MAX_WIDTH;
+            }
+          } else if (height > MAX_HEIGHT) {
             width = Math.round((width * MAX_HEIGHT) / height);
             height = MAX_HEIGHT;
           }
-        }
 
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          return resolve({ url: img.src, title: file.name });
-        }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Image compression is unavailable."));
+            return;
+          }
 
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressedBase64 = canvas.toDataURL("image/jpeg", 0.75);
-        resolve({ url: compressedBase64, title: file.name });
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedBase64 = canvas.toDataURL("image/jpeg", 0.75);
+          resolve({ url: compressedBase64, title: file.name });
+        } catch (error) {
+          reject(error);
+        }
       };
 
       reader.readAsDataURL(file);
@@ -173,6 +192,7 @@ const AdminDashboard: React.FC = () => {
     if (fileList.length === 0) return;
 
     setIsUploading(true);
+    setUploadError("");
     try {
       const compressPromises = fileList.map((file) => compressImage(file));
       const newUploadedPhotos = await Promise.all(compressPromises);
@@ -183,6 +203,9 @@ const AdminDashboard: React.FC = () => {
       }
     } catch (err) {
       console.error("Failed to process image uploads:", err);
+      setUploadError(
+        err instanceof Error ? err.message : "Failed to process image uploads.",
+      );
     } finally {
       setIsUploading(false);
     }
@@ -269,6 +292,11 @@ const AdminDashboard: React.FC = () => {
                     className="w-full bg-gameSurface text-gameText font-['Space_Mono',_monospace] text-base px-4 py-3 border-2 border-gameBorder shadow-[2px_2px_0px_var(--chalk-shadow)] focus:outline-none focus:shadow-[4px_4px_0px_var(--chalk-shadow)] transition-shadow placeholder:text-gameMuted"
                   />
                 </div>
+                {createError && (
+                  <div className="bg-gameCoral border-2 border-gameDanger p-3 text-gameText font-['Space_Mono',_monospace] text-xs font-bold">
+                    {createError}
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={!sessionName.trim() || isCreating}
@@ -516,14 +544,14 @@ const AdminDashboard: React.FC = () => {
                     </div>
                   ) : (
                     <ul className="space-y-2">
-                      {participants.map((p: any, idx: number) => {
+                      {participants.map((p) => {
                         const assignedPhoto = photos.find(
                           (photo) => photo.id === p.photo_assigned,
                         );
 
                         return (
                           <li
-                            key={p.id || idx}
+                            key={p.id}
                             className="flex items-center justify-between bg-gameBg border-2 border-gameBorder p-2.5"
                           >
                             <div className="flex items-center gap-3">
@@ -602,6 +630,14 @@ const AdminDashboard: React.FC = () => {
                       className="hidden"
                     />
                   </label>
+                  {uploadError && (
+                    <p
+                      role="alert"
+                      className="text-gameDanger font-['Space_Mono',_monospace] text-xs font-bold"
+                    >
+                      {uploadError}
+                    </p>
+                  )}
 
                   {/* Photo Preview Grid */}
                   {photos.length === 0 ? (
@@ -619,9 +655,9 @@ const AdminDashboard: React.FC = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                      {photos.map((item, i) => (
+                      {photos.map((item) => (
                         <div
-                          key={item.id || i}
+                          key={item.id}
                           className="relative border-2 border-gameBorder bg-gameBorder p-1.5 shadow-[3px_3px_0px_var(--chalk-shadow)] group"
                         >
                           <img

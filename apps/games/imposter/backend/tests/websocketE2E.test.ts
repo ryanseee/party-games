@@ -12,7 +12,9 @@ class TestClient {
   private waiters: Array<(msg: ServerMessage) => void> = [];
 
   constructor(url: string) {
-    this.ws = new WebSocket(url);
+    this.ws = new WebSocket(url, {
+      headers: { Origin: "http://localhost:5103" },
+    });
     this.ws.on("message", (raw) => {
       const msg = JSON.parse(raw.toString()) as ServerMessage;
       this.messages.push(msg);
@@ -76,7 +78,7 @@ test("Full multiplayer WebSocket loop: create, join, clamp, hints toggle, reveal
 
   await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const addr = httpServer.address() as { port: number };
-  const wsUrl = `ws://127.0.0.1:${addr.port}`;
+  const wsUrl = `ws://127.0.0.1:${addr.port}/ws`;
 
   const host = new TestClient(wsUrl);
   const p2 = new TestClient(wsUrl);
@@ -219,7 +221,7 @@ test("PURGE_SERVER clears rooms and returns every connected client to home", asy
 
   await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const addr = httpServer.address() as { port: number };
-  const wsUrl = `ws://127.0.0.1:${addr.port}`;
+  const wsUrl = `ws://127.0.0.1:${addr.port}/ws`;
   const host = new TestClient(wsUrl);
   const player = new TestClient(wsUrl);
 

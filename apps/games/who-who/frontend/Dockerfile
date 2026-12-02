@@ -8,11 +8,14 @@ COPY apps/games/who-who/backend/package.json apps/games/who-who/backend/package.
 COPY apps/games/flappy-flap/frontend/package.json apps/games/flappy-flap/frontend/package.json
 COPY apps/games/killers/frontend/package.json apps/games/killers/frontend/package.json
 COPY apps/games/killers/backend/package.json apps/games/killers/backend/package.json
+COPY apps/games/imposter/frontend/package.json apps/games/imposter/frontend/package.json
+COPY apps/games/imposter/backend/package.json apps/games/imposter/backend/package.json
 RUN npm ci
 
 COPY . ./
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_WS_URL
+ENV VITE_WS_URL=$VITE_WS_URL
+RUN test -n "$VITE_WS_URL"
 RUN npm run build -w apps/games/who-who/frontend
 
 FROM nginx:1.27-alpine

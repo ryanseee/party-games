@@ -1,8 +1,8 @@
 {
-  "name": "killers-backend",
+  "name": "killers-api",
   "version": "1.0.0",
   "private": true,
-  "description": "In-memory WebSocket server for KILLERS · 杀手",
+  "description": "Native WebSocket API for KILLERS · 杀手",
   "main": "dist/backend/src/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

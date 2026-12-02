@@ -8,6 +8,8 @@ COPY apps/games/who-who/backend/package.json apps/games/who-who/backend/package.
 COPY apps/games/flappy-flap/frontend/package.json apps/games/flappy-flap/frontend/package.json
 COPY apps/games/killers/frontend/package.json apps/games/killers/frontend/package.json
 COPY apps/games/killers/backend/package.json apps/games/killers/backend/package.json
+COPY apps/games/imposter/frontend/package.json apps/games/imposter/frontend/package.json
+COPY apps/games/imposter/backend/package.json apps/games/imposter/backend/package.json
 RUN npm ci
 
 COPY apps/games/killers/shared apps/games/killers/shared
@@ -24,6 +26,8 @@ COPY apps/games/who-who/backend/package.json apps/games/who-who/backend/package.
 COPY apps/games/flappy-flap/frontend/package.json apps/games/flappy-flap/frontend/package.json
 COPY apps/games/killers/frontend/package.json apps/games/killers/frontend/package.json
 COPY apps/games/killers/backend/package.json apps/games/killers/backend/package.json
+COPY apps/games/imposter/frontend/package.json apps/games/imposter/frontend/package.json
+COPY apps/games/imposter/backend/package.json apps/games/imposter/backend/package.json
 RUN npm ci --omit=dev -w apps/games/killers/backend --ignore-scripts
 
 COPY --from=build /workspace/apps/games/killers/backend/dist apps/games/killers/backend/dist

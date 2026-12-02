@@ -4,7 +4,6 @@ import GamePreview from "../components/GamePreview";
 
 const Hub: React.FC = () => {
   const [roomCode, setRoomCode] = useState("");
-  const [isSoundOn, setIsSoundOn] = useState(true);
 
   const handleEnterRoom = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,15 +38,8 @@ const Hub: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px]">
             <div className="px-2 py-1 bg-[#e8eaed] border-2 border-[#121212] shadow-[2px_2px_0px_#121212] flex items-center gap-1.5">
               <span className="w-2 h-2 bg-emerald-700 inline-block" />
-              <span>STATUS: ONLINE</span>
+              <span>HUB: ONLINE</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsSoundOn(!isSoundOn)}
-              className="px-2.5 py-1 bg-[#f1f3f4] hover:bg-[#dedfe2] border-2 border-[#121212] shadow-[2px_2px_0px_#121212] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-            >
-              [SOUND: {isSoundOn ? "ON" : "OFF"}]
-            </button>
           </div>
         </div>
       </header>
@@ -113,7 +105,7 @@ const Hub: React.FC = () => {
               </h2>
             </div>
             <span className="font-['Silkscreen',_monospace] text-[11px] text-[#5f6368]">
-              {GAME_CATALOG.length} SLOTS AVAILABLE
+              {GAME_CATALOG.filter((game) => game.enabled).length} GAMES AVAILABLE
             </span>
           </div>
 

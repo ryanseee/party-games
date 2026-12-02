@@ -5,6 +5,12 @@ import { RoomStore, type RoomState, type InternalPlayer } from "./store/roomStor
 
 const PORT = parseInt(process.env.PORT || "5202", 10);
 const HOST = process.env.HOST || "0.0.0.0";
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || "http://localhost:5102")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
 
 interface SocketData {
   token: string | null;
@@ -67,16 +73,34 @@ function broadcastRoom(store: RoomStore, room: RoomState) {
 const store = new RoomStore((room) => broadcastRoom(store, room));
 
 const httpServer = createServer((req, res) => {
-  if (req.url === "/health") {
+  if (req.method === "GET" && req.url === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, service: "killers-backend" }));
+    res.end(
+      JSON.stringify({
+        status: "healthy",
+        service: "killers-api",
+        storage: "in-memory",
+        timestamp: new Date().toISOString(),
+      }),
+    );
     return;
   }
   res.writeHead(404);
   res.end();
 });
 
-const wss = new WebSocketServer({ server: httpServer });
+const wss = new WebSocketServer({
+  server: httpServer,
+  path: "/ws",
+  verifyClient: (info, callback) => {
+    const allowed = ALLOWED_ORIGINS.has(info.origin);
+    callback(
+      allowed,
+      allowed ? undefined : 403,
+      allowed ? undefined : "Origin not allowed",
+    );
+  },
+});
 
 wss.on("connection", (ws) => {
   sockets.set(ws, { token: null, playerId: null, roomCode: null });
@@ -168,5 +192,5 @@ wss.on("connection", (ws) => {
 });
 
 httpServer.listen(PORT, HOST, () => {
-  console.log(`KILLERS backend listening on ws://${HOST}:${PORT}`);
+  console.log(`killers-api listening on ${HOST}:${PORT}`);
 });

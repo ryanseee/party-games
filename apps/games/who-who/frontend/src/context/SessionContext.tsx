@@ -4,11 +4,19 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
-import { io, Socket } from "socket.io-client";
 import { SOCKET_URL } from "../config";
-import { api } from "../lib/api";
 import { Session, Participant, Photo } from "../types";
+import type {
+  ClientMessage,
+  ServerMessage,
+  SessionRequest,
+} from "../../shared/types";
+import {
+  useReconnectingWebSocket,
+  type WebSocketStatus,
+} from "../../../../../../shared/websocket/useReconnectingWebSocket";
 
 interface SessionContextType {
   currentSession: Session | null;
@@ -17,6 +25,7 @@ interface SessionContextType {
   participants: Participant[];
   photos: Photo[];
   isSessionEnded: boolean;
+  connectionStatus: WebSocketStatus;
   createSession: (
     name: string,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -33,48 +42,159 @@ interface SessionContextType {
   clearSession: () => void;
 }
 
+interface PendingRequest {
+  resolve: (result: { success: boolean; error?: string }) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}
+
+interface JoinCredentials {
+  code: string;
+  name: string;
+  isAdmin: boolean;
+}
+
+const SESSION_STORAGE_KEY = "who_who_session";
+
+function readStoredCredentials(): JoinCredentials | null {
+  const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+  if (!stored) return null;
+
+  try {
+    const value: unknown = JSON.parse(stored);
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "code" in value &&
+      typeof value.code === "string" &&
+      "name" in value &&
+      typeof value.name === "string" &&
+      "isAdmin" in value &&
+      typeof value.isAdmin === "boolean"
+    ) {
+      return {
+        code: value.code,
+        name: value.name,
+        isAdmin: value.isAdmin,
+      };
+    }
+  } catch (error) {
+    console.error("Could not restore the saved Who Who session:", error);
+  }
+
+  sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  return null;
+}
+
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
 export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [socket, setSocket] = useState<Socket | null>(null);
   const [currentSession, setCurrentSession] = useState<Session | null>(null);
   const [participant, setParticipant] = useState<Participant | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [isSessionEnded, setIsSessionEnded] = useState<boolean>(false);
+  const [isSessionEnded, setIsSessionEnded] = useState(false);
+  const [initialCredentials] = useState(readStoredCredentials);
+  const activeSessionRef = useRef<JoinCredentials | null>(initialCredentials);
+  const pendingRequestsRef = useRef(new Map<string, PendingRequest>());
+  const requestIdRef = useRef(0);
 
-  useEffect(() => {
-    const newSocket = io(SOCKET_URL, {
-      transports: ["websocket"],
-      autoConnect: true,
-    });
+  const onMessage = useCallback((message: ServerMessage) => {
+    if (message.type === "SESSION_JOINED") {
+      const credentials = {
+        code: message.session.code,
+        name: message.participant?.name ?? "Admin",
+        isAdmin: message.isAdmin,
+      };
+      activeSessionRef.current = credentials;
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(credentials));
+      setCurrentSession(message.session);
+      setParticipant(message.participant);
+      setIsAdmin(message.isAdmin);
+      setIsSessionEnded(false);
 
-    newSocket.on(
-      "participants_updated",
-      (updatedParticipants: Participant[]) => {
-        setParticipants(updatedParticipants);
-      },
-    );
-
-    newSocket.on("photos_updated", (updatedPhotos: Photo[]) => {
-      setPhotos(updatedPhotos);
-    });
-
-    newSocket.on("session_ended", () => {
+      if (message.requestId) {
+        const pending = pendingRequestsRef.current.get(message.requestId);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          pendingRequestsRef.current.delete(message.requestId);
+          pending.resolve({ success: true });
+        }
+      }
+    } else if (message.type === "PARTICIPANTS_UPDATED") {
+      setParticipants(message.participants);
+    } else if (message.type === "PHOTOS_UPDATED") {
+      setPhotos(message.photos);
+    } else if (message.type === "SESSION_ENDED") {
+      activeSessionRef.current = null;
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
       setIsSessionEnded(true);
-    });
-
-    setSocket(newSocket);
-
-    return () => {
-      newSocket.disconnect();
-    };
+    } else if (message.type === "ERROR") {
+      if (message.requestId) {
+        const pending = pendingRequestsRef.current.get(message.requestId);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          pendingRequestsRef.current.delete(message.requestId);
+          pending.resolve({ success: false, error: message.message });
+          return;
+        }
+      }
+      if (
+        message.requestId?.startsWith("reconnect-") &&
+        message.message === "Session not found"
+      ) {
+        activeSessionRef.current = null;
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        setCurrentSession(null);
+        setParticipant(null);
+        setIsAdmin(false);
+        setParticipants([]);
+        setPhotos([]);
+      }
+      console.error("Who Who WebSocket error:", message.message);
+    }
   }, []);
 
+  const { status, send } = useReconnectingWebSocket<
+    ClientMessage,
+    ServerMessage
+  >({
+    url: SOCKET_URL,
+    pingMessage: { type: "PING" },
+    onMessage,
+    onOpen: (sendMessage) => {
+      const activeSession = activeSessionRef.current;
+      if (!activeSession) return;
+      const requestId = `reconnect-${++requestIdRef.current}`;
+      sendMessage({
+        type: "JOIN_SESSION",
+        requestId,
+        code: activeSession.code,
+        name: activeSession.name,
+        isAdmin: activeSession.isAdmin,
+      });
+    },
+  });
+
+  useEffect(
+    () => () => {
+      for (const pending of pendingRequestsRef.current.values()) {
+        clearTimeout(pending.timeout);
+        pending.resolve({
+          success: false,
+          error: "Connection closed before the request completed",
+        });
+      }
+      pendingRequestsRef.current.clear();
+    },
+    [],
+  );
+
   const clearSession = useCallback(() => {
+    activeSessionRef.current = null;
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
     setCurrentSession(null);
     setParticipant(null);
     setIsAdmin(false);
@@ -83,67 +203,64 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsSessionEnded(false);
   }, []);
 
-  const createSession = async (name: string) => {
-    try {
-      const res = await api.createSession(name);
-      if (res && res.code) {
-        return await joinSession(res.code, "Admin", true);
-      }
-      return { success: false, error: "Failed to create session code" };
-    } catch (err: any) {
-      return { success: false, error: err.message || "Error creating session" };
-    }
-  };
+  const sendSessionRequest = useCallback(
+    (createMessage: (requestId: string) => SessionRequest) =>
+      new Promise<{ success: boolean; error?: string }>((resolve) => {
+        const requestId = `request-${Date.now()}-${++requestIdRef.current}`;
+        const timeout = setTimeout(() => {
+          pendingRequestsRef.current.delete(requestId);
+          resolve({
+            success: false,
+            error: "The server did not respond. Please try again.",
+          });
+        }, 10_000);
+        pendingRequestsRef.current.set(requestId, { resolve, timeout });
 
-  const joinSession = async (code: string, name: string, adminFlag = false) => {
-    return new Promise<{ success: boolean; error?: string }>((resolve) => {
-      if (!socket) {
-        resolve({ success: false, error: "Socket connection unavailable" });
-        return;
-      }
+        if (!send(createMessage(requestId))) {
+          clearTimeout(timeout);
+          pendingRequestsRef.current.delete(requestId);
+          resolve({ success: false, error: "Socket connection unavailable" });
+        }
+      }),
+    [send],
+  );
 
-      const onSessionJoined = (data: {
-        session: Session;
-        participant: Participant | null;
-      }) => {
-        setCurrentSession(data.session);
-        setParticipant(data.participant);
-        setIsAdmin(adminFlag);
-        setIsSessionEnded(false);
-        socket.off("session_joined", onSessionJoined);
-        socket.off("error", onError);
-        resolve({ success: true });
-      };
+  const createSession = (name: string) =>
+    sendSessionRequest((requestId) => ({
+      type: "CREATE_SESSION",
+      requestId,
+      name,
+    }));
 
-      const onError = (err: { message: string }) => {
-        socket.off("session_joined", onSessionJoined);
-        socket.off("error", onError);
-        resolve({ success: false, error: err.message });
-      };
-
-      socket.on("session_joined", onSessionJoined);
-      socket.on("error", onError);
-
-      socket.emit("join_session", {
-        code: code.toUpperCase(),
-        name,
-        isAdmin: adminFlag,
-      });
-    });
-  };
+  const joinSession = (
+    code: string,
+    name: string,
+    adminFlag = false,
+  ) =>
+    sendSessionRequest((requestId) => ({
+      type: "JOIN_SESSION",
+      requestId,
+      code: code.toUpperCase(),
+      name,
+      isAdmin: adminFlag,
+    }));
 
   const uploadPhotos = async (newPhotos: { url: string; title?: string }[]) => {
-    if (socket && currentSession) {
-      socket.emit("upload_photos", {
+    if (!currentSession) return;
+    if (
+      !send({
+        type: "UPLOAD_PHOTOS",
         code: currentSession.code,
         photos: newPhotos,
-      });
+      })
+    ) {
+      throw new Error("Socket connection unavailable");
     }
   };
 
   const assignPhotos = () => {
-    if (socket && currentSession) {
-      socket.emit("assign_photos", { code: currentSession.code });
+    if (currentSession) {
+      send({ type: "ASSIGN_PHOTOS", code: currentSession.code });
     }
   };
 
@@ -151,26 +268,27 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
     participantId: string,
     photoId: string | null,
   ) => {
-    if (socket && currentSession) {
-      if (photoId) {
-        socket.emit("assign_photo_manually", {
-          sessionId: currentSession.id,
-          participantId,
-          photoId,
-        });
-      } else {
-        socket.emit("unassign_photo", {
-          sessionId: currentSession.id,
-          participantId,
-        });
-      }
+    if (!currentSession) return;
+    if (photoId) {
+      send({
+        type: "ASSIGN_PHOTO_MANUALLY",
+        sessionId: currentSession.id,
+        participantId,
+        photoId,
+      });
+    } else {
+      send({
+        type: "UNASSIGN_PHOTO",
+        sessionId: currentSession.id,
+        participantId,
+      });
     }
   };
 
-  // Participant exits lobby gracefully
   const leaveSession = () => {
-    if (socket && currentSession) {
-      socket.emit("leave_room", {
+    if (currentSession) {
+      send({
+        type: "LEAVE_ROOM",
         code: currentSession.code,
         participantId: participant?.id,
       });
@@ -178,10 +296,9 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
     clearSession();
   };
 
-  // Admin terminates the lobby for everyone
   const endSession = () => {
-    if (socket && currentSession) {
-      socket.emit("end_session", { code: currentSession.code });
+    if (currentSession) {
+      send({ type: "END_SESSION", code: currentSession.code });
     }
   };
 
@@ -194,6 +311,7 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
         participants,
         photos,
         isSessionEnded,
+        connectionStatus: status,
         createSession,
         joinSession,
         uploadPhotos,

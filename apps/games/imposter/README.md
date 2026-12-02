@@ -17,7 +17,7 @@ npm run dev:imposter
 ```
 
 - Frontend: `http://localhost:5103`
-- Backend WebSocket / Health: `ws://localhost:5203` / `http://localhost:5203/health`
+- Backend WebSocket / Health: `ws://localhost:5203/ws` / `http://localhost:5203/health`
 
 Imposter hints default to OFF. From the home page, tap/click the IMPOSTER title
 six times within two seconds to clear all in-memory rooms and player sessions.

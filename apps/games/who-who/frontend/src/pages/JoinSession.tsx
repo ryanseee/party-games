@@ -11,7 +11,8 @@ import {
 const JoinSession: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { joinSession, currentSession, isAdmin } = useSession();
+  const { joinSession, currentSession, isAdmin, connectionStatus } =
+    useSession();
 
   const [name, setName] = useState("");
   const [sessionCode, setSessionCode] = useState("");
@@ -82,9 +83,7 @@ const JoinSession: React.FC = () => {
     }
 
     try {
-      console.log("Attempting to join session:", { name, sessionCode });
       const result = await joinSession(sessionCode.trim(), name.trim(), false);
-      console.log("Join session result:", result);
 
       if (!result.success) {
         setGeneralError(result.error || "Failed to join session");
@@ -100,21 +99,12 @@ const JoinSession: React.FC = () => {
     }
   };
 
-  // Timeout fallback for loading state
-  useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
-    if (isLoading) {
-      timeoutId = setTimeout(() => {
-        setIsLoading(false);
-        setGeneralError("Failed to join session. Please try again.");
-      }, 5000);
-    }
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [isLoading]);
+  const connectionLabel =
+    connectionStatus === "open"
+      ? "SYNCED"
+      : connectionStatus === "connecting"
+        ? "CONNECTING"
+        : "RECONNECTING";
 
   return (
     <Layout title="Join Session">
@@ -219,7 +209,10 @@ const JoinSession: React.FC = () => {
 
             {/* General Error Banner */}
             {generalError && (
-              <div className="bg-gameCoral border-2 border-gameDanger p-3 text-gameText font-['Space_Mono',_monospace] text-xs font-bold shadow-[2px_2px_0px_var(--chalk-danger)]">
+              <div
+                role="alert"
+                className="bg-gameCoral border-2 border-gameDanger p-3 text-gameText font-['Space_Mono',_monospace] text-xs font-bold shadow-[2px_2px_0px_var(--chalk-danger)]"
+              >
                 {generalError}
               </div>
             )}
@@ -272,10 +265,14 @@ const JoinSession: React.FC = () => {
 
         {/* Status Bar */}
         <div className="mt-4 flex items-center justify-between text-gameMuted font-['Space_Mono',_monospace] text-[10px] uppercase px-1 font-bold">
-          <span>SERVER: SYNCED</span>
+          <span>SERVER: {connectionLabel}</span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-gameBorder inline-block" />
-            GATEWAY READY
+            <span
+              className={`w-2 h-2 inline-block ${
+                connectionStatus === "open" ? "bg-gameMint" : "bg-gameCoral"
+              }`}
+            />
+            GATEWAY {connectionStatus === "open" ? "READY" : connectionLabel}
           </span>
         </div>
       </div>

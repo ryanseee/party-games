@@ -1,6 +1,6 @@
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
-import { CATEGORIES, type ClientMessage, type ClientView } from "../../shared/types";
+import { type ClientMessage, type ClientView } from "../../shared/types";
 import { RoomStore, type InternalPlayer, type RoomState } from "./store/roomStore";
 import { WordService } from "./services/wordService";
 
@@ -14,6 +14,13 @@ export interface ImposterServerOptions {
   wordService?: WordService;
   hostGraceMs?: number;
 }
+
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || "http://localhost:5103")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
 
 export function createImposterServer(options?: ImposterServerOptions): {
   httpServer: Server;
@@ -80,22 +87,34 @@ export function createImposterServer(options?: ImposterServerOptions): {
   });
 
   const httpServer = createServer((req, res) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    if (req.url === "/health") {
+    if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "imposter-backend" }));
-      return;
-    }
-    if (req.url === "/api/categories") {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ categories: CATEGORIES }));
+      res.end(
+        JSON.stringify({
+          status: "healthy",
+          service: "imposter-api",
+          storage: "in-memory",
+          timestamp: new Date().toISOString(),
+        }),
+      );
       return;
     }
     res.writeHead(404);
     res.end();
   });
 
-  const wss = new WebSocketServer({ server: httpServer });
+  const wss = new WebSocketServer({
+    server: httpServer,
+    path: "/ws",
+    verifyClient: (info, callback) => {
+      const allowed = ALLOWED_ORIGINS.has(info.origin);
+      callback(
+        allowed,
+        allowed ? undefined : 403,
+        allowed ? undefined : "Origin not allowed",
+      );
+    },
+  });
 
   wss.on("connection", (ws) => {
     sockets.set(ws, { token: null, playerId: null, roomCode: null });
@@ -230,6 +249,6 @@ if (require.main === module) {
   const HOST = process.env.HOST || "0.0.0.0";
   const { httpServer } = createImposterServer();
   httpServer.listen(PORT, HOST, () => {
-    console.log(`IMPOSTER backend listening on ws://${HOST}:${PORT}`);
+    console.log(`imposter-api listening on ${HOST}:${PORT}`);
   });
 }
