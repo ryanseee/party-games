@@ -58,7 +58,7 @@ export const GAME_CATALOG: GameInfo[] = [
   {
     id: "killers",
     title: "KILLERS",
-    subtitle: "杀手 · SOCIAL DEDUCTION",
+    subtitle: "SOCIAL DEDUCTION",
     category: "03 // DEDUCTION",
     minPlayers: 3,
     maxPlayers: 12,

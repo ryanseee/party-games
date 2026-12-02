@@ -655,14 +655,14 @@ const AdminDashboard: React.FC = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                      {photos.map((item) => (
+                      {photos.map((item, index) => (
                         <div
                           key={item.id}
                           className="relative border-2 border-gameBorder bg-gameBorder p-1.5 shadow-[3px_3px_0px_var(--chalk-shadow)] group"
                         >
                           <img
                             src={item.url}
-                            alt={`Pool photo ${i + 1}`}
+                            alt={`Pool photo ${index + 1}`}
                             className="w-full h-32 object-cover border border-gameBorder bg-gameSurface"
                           />
                         </div>
